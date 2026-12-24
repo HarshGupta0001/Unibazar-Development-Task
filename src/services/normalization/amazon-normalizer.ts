@@ -119,7 +119,7 @@ export function normalizeAmazonOrder(
       itemFetchError: itemFetchError ?? null,
       piiNotice: customerName
         ? "Customer name provided under approved RDT/PII role"
-        : "Hidden — SP-API Restricted Data Token (RDT) PII role not granted",
+        : "Hidden: SP-API Restricted Data Token (RDT) PII role not granted",
     },
     rawPayload: {
       order,

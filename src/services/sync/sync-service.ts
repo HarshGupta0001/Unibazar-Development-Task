@@ -360,9 +360,9 @@ export async function syncMarketplaceOrders(
       lastMode: mode,
       lastStatus: finalStatus,
       lastError: hasErrors
-        ? `${failedRecords} item/enrichment error(s) — cursor held for safe retry`
+        ? `${failedRecords} item/enrichment error(s); cursor held for safe retry`
         : paginationIncomplete
-          ? "More pages remain — cursor held to avoid skipping records"
+          ? "More pages remain; cursor held to avoid skipping records"
           : null,
       overlapMinutes: env.SYNC_OVERLAP_MINUTES,
     });

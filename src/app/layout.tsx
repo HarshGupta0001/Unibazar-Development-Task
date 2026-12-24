@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Unibazar — Multi-Marketplace Seller Management Prototype",
+  title: "Unibazar - Multi-Marketplace Seller Management Prototype",
   description:
     "Client prototype demonstrating Amazon India SP-API and Flipkart Seller API v3 integration, incremental order sync, normalization, and product attribute mapping.",
 };

@@ -48,7 +48,7 @@ describe("Security & Encryption helpers", () => {
   });
 });
 
-describe("Normalization — Amazon IN SP-API & Flipkart Seller API v3", () => {
+describe("Normalization: Amazon IN SP-API & Flipkart Seller API v3", () => {
   it("normalizes Amazon SP-API Orders v0 preserving raw payload and PII restriction", () => {
     const result = normalizeAmazonOrder(
       {

@@ -32,9 +32,9 @@ export function formatDateTime(iso: string | Date | null | undefined): string {
 }
 
 export function formatShortDate(iso: string | Date | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const date = typeof iso === "string" ? new Date(iso) : iso;
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
     month: "short",

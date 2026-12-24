@@ -395,7 +395,7 @@ export function ProductMappingPanel({
                 <div>
                   <div className="text-slate-500">HSN / Images</div>
                   <div className="font-medium text-slate-900">
-                    {selected.hsnCode ?? "—"} · {selected.images.length} image(s)
+                    {selected.hsnCode ?? "-"} · {selected.images.length} image(s)
                   </div>
                 </div>
               </div>
@@ -522,7 +522,7 @@ function MarketplaceMappingCard({
           <div className="flex items-center gap-2">
             <MarketplaceBadge marketplace={marketplace} />
             <span className="font-mono text-[11px] text-slate-500">
-              {listing?.marketplaceSku ?? "—"}
+              {listing?.marketplaceSku ?? "-"}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -540,7 +540,7 @@ function MarketplaceMappingCard({
         <CardDescription>
           Category Node / Vertical:{" "}
           <span className="font-mono text-[11px] text-slate-700">
-            {listing?.categoryNode ?? "—"}
+            {listing?.categoryNode ?? "-"}
           </span>
         </CardDescription>
       </CardHeader>

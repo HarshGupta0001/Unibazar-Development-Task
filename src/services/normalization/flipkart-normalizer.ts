@@ -139,7 +139,7 @@ export function normalizeFlipkartShipment(
         detailFetchError: detailFetchError ?? null,
         piiNotice: buyerName
           ? "Buyer details provided via shipment enrichment"
-          : "Hidden — Flipkart Seller API v3 restricts customer PII",
+          : "Hidden: Flipkart Seller API v3 restricts customer PII",
       },
       rawPayload: {
         shipment,

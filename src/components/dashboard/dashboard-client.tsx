@@ -307,7 +307,7 @@ export function DashboardClient() {
                       : `text-2xl tabular-nums ${kpi.accent ?? "text-slate-900"}`
                   }`}
                 >
-                  {loadingInitial ? "—" : kpi.value}
+                  {loadingInitial ? "-" : kpi.value}
                 </div>
               </CardContent>
             </Card>
