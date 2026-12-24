@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Marketplace {
+  AMAZON
+  FLIPKART
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  DISCONNECTED
+  ERROR
+  MOCK_CONNECTED
+}
+
+enum NormalizedOrderStatus {
+  PENDING
+  NEW
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+  UNKNOWN
+}
+
+enum ListingStatus {
+  ACTIVE
+  DRAFT
+  INCOMPLETE
+  SUPPRESSED
+  ERROR
+}
+
+enum SyncRunStatus {
+  RUNNING
+  SUCCESS
+  PARTIAL
+  FAILED
+}
+
+model MarketplaceConnection {
+  id                     String           @id @default(cuid())
+  marketplace            Marketplace
+  sellerAccountId        String           @map("seller_account_id")
+  displayName            String           @map("display_name")
+  status                 ConnectionStatus @default(DISCONNECTED)
+  mode                   String           @default("mock")
+  encryptedAccessToken   String?          @map("encrypted_access_token")
+  encryptedRefreshToken  String?          @map("encrypted_refresh_token")
+  tokenExpiresAt         DateTime?        @map("token_expires_at")
+  refreshTokenExpiresAt  DateTime?        @map("refresh_token_expires_at")
+  scopes                 String?
+  metadata               Json?
+  lastError              String?          @map("last_error")
+  connectedAt            DateTime?        @map("connected_at")
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  syncStates SyncState[]
+  syncLogs   SyncLog[]
+
+  @@unique([marketplace, sellerAccountId])
+  @@map("marketplace_connections")
+}
+
+model SyncState {
+  id                   String      @id @default(cuid())
+  marketplace          Marketplace
+  sellerAccountId      String      @map("seller_account_id")
+  connectionId         String?     @map("connection_id")
+  lastSuccessfulSyncAt DateTime?   @map("last_successful_sync_at")
+  lastCursor           String?     @map("last_cursor")
+  lastMode             String?     @map("last_mode")
+  lastStatus           String?     @map("last_status")
+  lastError            String?     @map("last_error")
+  overlapMinutes       Int         @default(15) @map("overlap_minutes")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+
+  connection MarketplaceConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+
+  @@unique([marketplace, sellerAccountId])
+  @@map("sync_states")
+}
+
+model Order {
+  id                  String                @id @default(cuid())
+  marketplace         Marketplace
+  sellerAccountId     String                @map("seller_account_id")
+  externalOrderId     String                @map("external_order_id")
+  externalShipmentId  String?               @map("external_shipment_id")
+  orderDate           DateTime              @map("order_date")
+  lastUpdatedAt       DateTime              @map("last_updated_at")
+  orderStatus         NormalizedOrderStatus @map("order_status")
+  rawStatus           String                @map("raw_status")
+  customerName        String?               @map("customer_name")
+  hasCustomerPii      Boolean               @default(false) @map("has_customer_pii")
+  primaryProductName  String                @map("primary_product_name")
+  primarySellerSku    String                @map("primary_seller_sku")
+  totalQuantity       Int                   @map("total_quantity")
+  totalAmount         Decimal               @map("total_amount") @db.Decimal(12, 2)
+  currency            String                @default("INR")
+  fulfillmentType     String                @map("fulfillment_type")
+  contentHash         String                @map("content_hash")
+  marketplaceMetadata Json?                 @map("marketplace_metadata")
+  rawPayload          Json?                 @map("raw_payload")
+  isMock              Boolean               @default(false) @map("is_mock")
+  createdAt           DateTime              @default(now()) @map("created_at")
+  updatedAt           DateTime              @updatedAt @map("updated_at")
+
+  items OrderItem[]
+
+  @@unique([marketplace, sellerAccountId, externalOrderId])
+  @@index([marketplace, orderStatus])
+  @@index([orderDate])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                String   @id @default(cuid())
+  orderId           String   @map("order_id")
+  externalItemId    String   @map("external_item_id")
+  externalProductId String?  @map("external_product_id")
+  sellerSku         String   @map("seller_sku")
+  productName       String   @map("product_name")
+  quantity          Int
+  unitPrice         Decimal  @map("unit_price") @db.Decimal(12, 2)
+  itemTotal         Decimal  @map("item_total") @db.Decimal(12, 2)
+  taxAmount         Decimal? @map("tax_amount") @db.Decimal(12, 2)
+  currency          String   @default("INR")
+  rawItemStatus     String?  @map("raw_item_status")
+  rawItemPayload    Json?    @map("raw_item_payload")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, externalItemId])
+  @@map("order_items")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  sku         String   @unique
+  name        String
+  brand       String
+  description String
+  category    String
+  price       Decimal  @db.Decimal(12, 2)
+  currency    String   @default("INR")
+  mrp         Decimal? @db.Decimal(12, 2)
+  color       String
+  stock       Int      @default(0)
+  images      String[] @default([])
+  hsnCode     String?  @map("hsn_code")
+  weightGrams Int?     @map("weight_grams")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  listings MarketplaceListing[]
+
+  @@map("products")
+}
+
+model MarketplaceListing {
+  id                    String        @id @default(cuid())
+  productId             String        @map("product_id")
+  marketplace           Marketplace
+  marketplaceSku        String        @map("marketplace_sku")
+  externalIdentifier    String?       @map("external_identifier")
+  listingStatus         ListingStatus @default(DRAFT) @map("listing_status")
+  categoryNode          String?       @map("category_node")
+  marketplaceAttributes Json          @map("marketplace_attributes")
+  missingRequiredFields String[]      @default([]) @map("missing_required_fields")
+  validationErrors      String[]      @default([]) @map("validation_errors")
+  lastMappedAt          DateTime      @default(now()) @map("last_mapped_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, marketplace])
+  @@map("marketplace_listings")
+}
+
+model SyncLog {
+  id               String        @id @default(cuid())
+  marketplace      Marketplace
+  sellerAccountId  String        @map("seller_account_id")
+  connectionId     String?       @map("connection_id")
+  mode             String
+  syncType         String        @default("incremental") @map("sync_type")
+  status           SyncRunStatus
+  startedAt        DateTime      @map("started_at")
+  completedAt      DateTime?     @map("completed_at")
+  windowStart      DateTime?     @map("window_start")
+  windowEnd        DateTime?     @map("window_end")
+  previousCursor   String?       @map("previous_cursor")
+  nextCursor       String?       @map("next_cursor")
+  cursorAdvanced   Boolean       @default(false) @map("cursor_advanced")
+  pagesFetched     Int           @default(0) @map("pages_fetched")
+  totalFetched     Int           @default(0) @map("total_fetched")
+  newRecords       Int           @default(0) @map("new_records")
+  updatedRecords   Int           @default(0) @map("updated_records")
+  duplicateSkipped Int           @default(0) @map("duplicate_skipped")
+  failedRecords    Int           @default(0) @map("failed_records")
+  errorMessage     String?       @map("error_message")
+  itemErrors       Json?         @map("item_errors")
+
+  connection MarketplaceConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+
+  @@index([marketplace, startedAt])
+  @@map("sync_logs")
+}
